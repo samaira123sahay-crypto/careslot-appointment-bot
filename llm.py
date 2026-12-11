@@ -25,12 +25,31 @@ def _find_groq_key():
 
 
 GROQ_KEY = _find_groq_key()
-GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.1-8b-instant")
+GROQ_MODEL = os.environ.get("GROQ_MODEL")  # optional override; otherwise picked automatically (see _groq_model)
+_PREFERRED = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "openai/gpt-oss-20b", "openai/gpt-oss-120b"]
+_SKIP = ("whisper", "tts", "guard", "orpheus", "playai", "embed", "compound", "distil")
+_picked = {}
 USING_GROQ = bool(GROQ_KEY)
 
 
 class LLMUnavailable(Exception):
     """The model can't be reached (Ollama not running, or the hosted API failed)."""
+
+
+def _groq_model(client):
+    """Pick a Groq model that actually exists for this account (models get retired over time)."""
+    if GROQ_MODEL:
+        return GROQ_MODEL
+    if "id" not in _picked:
+        available = [m.id for m in client.models.list().data]
+        chosen = next((m for m in _PREFERRED if m in available), None)
+        if not chosen:
+            chosen = next((m for m in available if not any(w in m.lower() for w in _SKIP)), None)
+        if not chosen:
+            raise RuntimeError("No usable chat model found on this Groq account")
+        _picked["id"] = chosen
+        print("Groq model chosen:", chosen, flush=True)
+    return _picked["id"]
 
 
 def _call(system, user, as_json, temperature):
@@ -39,8 +58,9 @@ def _call(system, user, as_json, temperature):
         if USING_GROQ:
             from groq import Groq
             kwargs = {"response_format": {"type": "json_object"}} if as_json else {}
-            r = Groq(api_key=GROQ_KEY).chat.completions.create(
-                model=GROQ_MODEL, messages=messages, temperature=temperature, **kwargs)
+            client = Groq(api_key=GROQ_KEY)
+            r = client.chat.completions.create(
+                model=_groq_model(client), messages=messages, temperature=temperature, **kwargs)
             return r.choices[0].message.content or ""
         import ollama
         kwargs = {"format": "json"} if as_json else {}
