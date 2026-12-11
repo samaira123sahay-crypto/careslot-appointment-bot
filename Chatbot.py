@@ -32,10 +32,12 @@ state = st.session_state.bot
 lang = state.get("lang") or "en"
 T = lambda key, **kw: i18n.tr(lang, key, **kw)
 
+
+def reset_chat():
+    st.session_state.bot = bot.new_state()
+
 with st.sidebar:
-    if st.button(T("new_chat"), width="stretch"):
-        st.session_state.bot = bot.new_state()
-        st.rerun()
+    st.button(T("new_chat"), width="stretch", on_click=reset_chat, key="new_chat_sidebar")
 
 left, right = st.columns([3, 2], gap="large")
 
@@ -58,14 +60,10 @@ with right:
 prompt = None
 if state["stage"] == "ended":
     st.info(T("ended_info"))
-    if st.button(T("start_new"), type="primary"):
-        st.session_state.bot = bot.new_state()
-        st.rerun()
+    st.button(T("start_new"), type="primary", on_click=reset_chat, key="new_chat_main")
 elif llm.USING_GROQ and sum(m["role"] == "user" for m in state["messages"]) >= MAX_USER_MESSAGES:
     st.info(T("limit_msg"))
-    if st.button(T("start_new"), type="primary"):
-        st.session_state.bot = bot.new_state()
-        st.rerun()
+    st.button(T("start_new"), type="primary", on_click=reset_chat, key="new_chat_main")
 else:
     if state["stage"] == "language":   # the very first question: which language?
         for col, label in zip(st.columns(len(i18n.LANG_BUTTONS)), i18n.LANG_BUTTONS):
