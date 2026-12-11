@@ -8,7 +8,8 @@ A chatbot that books doctor appointments, built as a personal learning project. 
 - Patient chats in plain English: names a doctor or describes a problem.
 - If we don't have that doctor, the bot asks about the concern and suggests our doctors for it.
 - If the patient agrees, it asks for a date and time, checks the doctor's free slots, collects name, age and symptoms, books it, and sends a confirmation with an "Add to Google Calendar" button and a downloadable `.ics` file.
-- If the patient says no, it says thank you.
+- If none of a doctor's times suit the patient, it offers another doctor of the same kind. If there is no other, it apologises and ends the chat.
+- If the patient says no, it says thank you and the chat ends.
 - A separate **Doctor dashboard** page shows each doctor's upcoming and past bookings with patient details and symptoms.
 
 ## How it works (multi-agent)

@@ -44,6 +44,11 @@ def _doc(ctx):
     return data.doctor_by_id(ctx["doctor"])
 
 
+_REJECT_RE = re.compile(
+    r"(\bnone\b|not available|unavailable|can'?t make|cannot make|doesn'?t work|don'?t work|do not work|"
+    r"no (suitable |free )?(time|slot)s?\b|another (doctor|one)|different doctor|other doctor|someone else)", re.I)
+
+
 def _is_cancel(t):
     t = t.strip().lower()
     return bool(re.fullmatch(r"(no|nope|nah)[.! ]*", t) or
@@ -213,6 +218,8 @@ def _on_slot(s, t):
 
     new_day = sch.parse_date(t, today)
     cands = sch.parse_time_candidates(t)
+    if not new_day and not cands and _REJECT_RE.search(t):
+        return _offer_other_doctor(s)
     if not new_day and not cands:
         ai = agents.scheduler(t, doc["name"], today)
         new_day = date.fromisoformat(ai["date"]) if ai["date"] else None
@@ -259,6 +266,27 @@ def _on_slot(s, t):
     shown = [x for x in slots if sch.in_period(x, period)] or slots
     return [_say(f"On {sch.fmt_date(day)}, {doc['name']} is free at: {sch.times_text(shown, 12)}. "
                  "What time would you like?")]
+
+
+def _offer_other_doctor(s):
+    """The patient can't make any of this doctor's times: suggest another doctor of the same kind."""
+    ctx, doc = s["ctx"], _doc(s["ctx"])
+    tried = ctx.setdefault("tried", [])
+    if doc["id"] not in tried:
+        tried.append(doc["id"])
+    others = [d for d in data.doctors_for(doc["specialisation"]) if d["id"] not in tried]
+    if not others:
+        s["stage"] = "ended"
+        return [_say(f"I'm sorry, we don't have any other {doc['specialisation']} with times that could work "
+                     "this week. Please check again later."), _say(THANKS)]
+    ctx["candidates"] = [d["id"] for d in others]
+    for k in ("doctor", "date", "time", "pending_cands"):
+        ctx.pop(k, None)
+    s["stage"] = "ask_continue"
+    q = (f"Would you like to continue with {others[0]['name']}?" if len(others) == 1
+         else "Would you like to continue with one of them?")
+    return [_say(f"No problem. Here is another {doc['specialisation']} who may have times that suit you:",
+                 cards=[d["id"] for d in others]), _say(q)]
 
 
 # ------------------------------------------------------------------ stage: intake

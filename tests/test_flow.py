@@ -109,6 +109,41 @@ def test_symptoms_are_not_taken_as_a_name():
     assert agents.valid_name("Asha Rao") and not agents.valid_name("fever and cough")
 
 
+def test_no_suitable_time_redirects_to_other_doctor_then_ends():
+    s = bot.new_state()
+    say(s, "I want to see Dr. Zhao")
+    say(s, "skin rash")                      # two dermatologists
+    say(s, "yes")
+    say(s, "the more experienced one")       # Dr. Bhatia
+    assert s["stage"] == "pick_slot"
+    msg, stage = say(s, "I'm not available on any of these times")
+    assert stage == "ask_continue"
+    cards = [m for m in s["messages"] if m.get("cards")][-1]["cards"]
+    assert cards == ["derm-sethi"]
+    msg, stage = say(s, "yes")
+    assert stage == "pick_slot" and "Sethi" in msg
+    msg, stage = say(s, "none")
+    assert stage == "ended" and "don't have any other" in "".join(
+        m["content"] for m in s["messages"] if m["role"] == "assistant")
+
+
+def test_single_doctor_specialisation_ends_politely():
+    s = bot.new_state()
+    say(s, "book Dr. Deshmukh")
+    assert s["stage"] == "pick_slot"
+    msg, stage = say(s, "none of these times work")
+    assert stage == "ended"
+
+
+def test_time_with_a_negative_is_still_read_as_a_time():
+    s = bot.new_state()
+    say(s, "book Dr. Iyer")
+    doc = data.doctor_by_id("gp-iyer")
+    day, times = sch.upcoming_availability(doc)[0]
+    msg, stage = say(s, f"not available on mon but {day.day}/{day.month} at {times[0]} works")
+    assert stage == "intake", msg
+
+
 def test_emergency_note():
     s = bot.new_state()
     bot.handle(s, "I have severe chest pain")
