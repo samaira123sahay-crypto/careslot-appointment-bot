@@ -4,6 +4,7 @@ import streamlit as st
 import bot
 import data
 import db
+import i18n
 import llm
 import styles
 
@@ -28,8 +29,11 @@ if "bot" not in st.session_state:
     st.session_state.bot = bot.new_state()
 state = st.session_state.bot
 
+lang = state.get("lang") or "en"
+T = lambda key, **kw: i18n.tr(lang, key, **kw)
+
 with st.sidebar:
-    if st.button("➕ New chat", width="stretch"):
+    if st.button(T("new_chat"), width="stretch"):
         st.session_state.bot = bot.new_state()
         st.rerun()
 
@@ -37,33 +41,38 @@ left, right = st.columns([3, 2], gap="large")
 
 with left:
     st.title(f"🩺 {data.CLINIC}")
-    st.caption("Demo with fictional doctors and mock data. Not for medical advice.")
+    st.caption(T("page_caption"))
     for i, m in enumerate(state["messages"]):
         with st.chat_message(m["role"], avatar="🩺" if m["role"] == "assistant" else None):
             st.markdown(m["content"])
             for doc_id in m.get("cards", []):
-                styles.doctor_card(data.doctor_by_id(doc_id))
+                styles.doctor_card(data.doctor_by_id(doc_id), lang)
 
 with right:
     booking = styles.booking_panel(state)
     if booking:
-        st.link_button("📅 Add to Google Calendar", booking["calendar_url"], width="stretch", type="primary")
-        st.download_button("⬇ Download .ics", booking["ics"], file_name=f"appointment-{booking['id']}.ics",
+        st.link_button(T("btn_calendar"), booking["calendar_url"], width="stretch", type="primary")
+        st.download_button(T("btn_ics"), booking["ics"], file_name=f"appointment-{booking['id']}.ics",
                            mime="text/calendar", width="stretch")
 
 prompt = None
 if state["stage"] == "ended":
-    st.info("This chat has ended. Start a new chat to book another appointment.")
-    if st.button("Start a new chat", type="primary"):
+    st.info(T("ended_info"))
+    if st.button(T("start_new"), type="primary"):
         st.session_state.bot = bot.new_state()
         st.rerun()
 elif llm.USING_GROQ and sum(m["role"] == "user" for m in state["messages"]) >= MAX_USER_MESSAGES:
-    st.info("This demo chat has reached its message limit. Start a new chat to continue.")
-    if st.button("Start a new chat", type="primary"):
+    st.info(T("limit_msg"))
+    if st.button(T("start_new"), type="primary"):
         st.session_state.bot = bot.new_state()
         st.rerun()
 else:
-    prompt = st.chat_input("Type your message...", max_chars=300)
+    if state["stage"] == "language":   # the very first question: which language?
+        for col, label in zip(st.columns(len(i18n.LANG_BUTTONS)), i18n.LANG_BUTTONS):
+            if col.button(label, width="stretch"):
+                prompt = label
+    placeholder = i18n.tr(None, "placeholder_lang") if state["stage"] == "language" else T("placeholder")
+    prompt = prompt or st.chat_input(placeholder, max_chars=300)
 
 if prompt:
     try:
@@ -72,7 +81,7 @@ if prompt:
     except llm.LLMUnavailable as e:
         print("LLM error:", e, flush=True)  # shows up in Streamlit Cloud's app logs
         st.session_state["last_llm_error"] = str(e)[:300]
-        st.error("The AI model isn't reachable right now. " + ("Please try again in a moment." if llm.USING_GROQ else "Open the Ollama app (or run `ollama serve`) and try again.") + "")
+        st.error(T("err_hosted" if llm.USING_GROQ else "err_local"))
     else:
         st.rerun()
 

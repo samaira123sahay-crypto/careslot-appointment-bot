@@ -5,6 +5,7 @@ A chatbot that books doctor appointments, built as a personal learning project. 
 ![CareSlot: chat on the left, live booking summary on the right](docs/booking-demo.png)
 
 ## What it does
+- Asks the patient's language first: **English, Hinglish or Hindi**, and answers in it throughout. Patients can also type in any of the three (Hindi words for dates, times, yes/no and symptoms are understood).
 - Patient chats in plain English: names a doctor or describes a problem.
 - If we don't have that doctor, the bot asks about the concern and suggests our doctors for it.
 - If the patient agrees, it asks for a date and time, checks the doctor's free slots, collects name, age and symptoms, books it, and sends a confirmation with an "Add to Google Calendar" button and a downloadable `.ics` file.
@@ -42,7 +43,7 @@ The app switches to Groq's free API (Llama 3.1 8B) when a `GROQ_API_KEY` secret 
 - Hosted mode limits each chat to 40 messages and hides the developer view.
 
 ## Files
-`data.py` mock doctors and slots · `db.py` bookings (SQLite) · `scheduling.py` dates, free slots, calendar links · `llm.py` talks to the model · `agents.py` the agents · `bot.py` conversation flow · `Chatbot.py` chat page · `pages/` doctor dashboard · `tests/` offline tests
+`i18n.py` all patient-facing text in three languages · `data.py` mock doctors and slots · `db.py` bookings (SQLite) · `scheduling.py` dates, free slots, calendar links · `llm.py` talks to the model · `agents.py` the agents · `bot.py` conversation flow · `Chatbot.py` chat page · `pages/` doctor dashboard · `tests/` offline tests
 
 ## Limits
 - Demo only: no real clinic, no real SMS or email, no medical advice. For emergencies the bot tells the user to call 112.

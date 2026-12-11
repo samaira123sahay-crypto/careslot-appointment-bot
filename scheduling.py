@@ -36,8 +36,31 @@ def fmt_time(hhmm):
 
 # ---------- reading dates and times out of free text ----------
 
+_HI_TOKENS = {"कल": 1, "आज": 0, "परसों": 2, "परसो": 2}
+_HI_WEEKDAYS = {"सोमवार": 0, "मंगलवार": 1, "बुधवार": 2, "गुरुवार": 3, "बृहस्पतिवार": 3, "शुक्रवार": 4, "शनिवार": 5, "रविवार": 6}
+_HINGLISH_WD = {"somvar": 0, "mangalvar": 1, "budhvar": 2, "guruvar": 3, "brihaspativar": 3, "shukravar": 4,
+                "shanivar": 5, "ravivar": 6}
+
+
 def parse_date(text, today):
     t = text.lower()
+    # Hindi (Devanagari) and Hinglish words: kal / aaj / parso, and Hindi weekday names
+    deva = re.findall(r"[\u0900-\u097F]+", t)
+    for tok in deva:
+        if tok in _HI_TOKENS:
+            return today + timedelta(days=_HI_TOKENS[tok])
+    for tok in deva:
+        if tok in _HI_WEEKDAYS:
+            return today + timedelta(days=(_HI_WEEKDAYS[tok] - today.weekday()) % 7)
+    if re.search(r"\bparso\b", t):
+        return today + timedelta(days=2)
+    if re.search(r"\bkal\b", t):          # "kal" means tomorrow when booking
+        return today + timedelta(days=1)
+    if re.search(r"\baaj\b", t):
+        return today
+    m = re.search(r"\b(" + "|".join(_HINGLISH_WD) + r")\b", t)
+    if m:
+        return today + timedelta(days=(_HINGLISH_WD[m.group(1)] - today.weekday()) % 7)
     if "day after" in t:
         return today + timedelta(days=2)
     if re.search(r"\b(tomorrow|tmrw|tmr)\b", t):
@@ -91,7 +114,8 @@ def parse_time_candidates(text):
     m = re.search(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", t)
     if m:
         return [(int(m.group(1)), int(m.group(2)))]
-    m = re.search(r"\bat\s+(\d{1,2})\b", t) or re.fullmatch(r"\s*(\d{1,2})\s*", t)
+    m = (re.search(r"\bat\s+(\d{1,2})\b", t) or re.search(r"\b(\d{1,2})\s*baje\b", t)
+         or re.search(r"(\d{1,2})\s*बजे", t) or re.fullmatch(r"\s*(\d{1,2})\s*", t))
     if m:
         h = int(m.group(1))
         if 1 <= h <= 11:
@@ -103,11 +127,12 @@ def parse_time_candidates(text):
 
 def parse_period(text):
     t = text.lower()
-    if "morning" in t:
+    if "morning" in t or re.search(r"\bsubah\b", t) or "सुबह" in t:
         return "morning"
-    if "afternoon" in t:
+    if "afternoon" in t or re.search(r"\bdopahar\b", t) or "दोपहर" in t:
         return "afternoon"
-    if "evening" in t or "tonight" in t:
+    if ("evening" in t or "tonight" in t or re.search(r"\b(shaam|sham|raat)\b", t)
+            or "शाम" in t or "रात" in t):
         return "evening"
     return None
 
@@ -151,9 +176,10 @@ def upcoming_availability(doctor, now=None, max_days=4):
     return out
 
 
-def times_text(times, limit=6):
+def times_text(times, limit=6, lang="en"):
+    import i18n
     shown = ", ".join(fmt_time(t) for t in times[:limit])
-    return shown + (f" (+{len(times) - limit} more)" if len(times) > limit else "")
+    return shown + (" " + i18n.tr(lang, "more", n=len(times) - limit) if len(times) > limit else "")
 
 
 # ---------- calendar ----------

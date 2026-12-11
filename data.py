@@ -67,12 +67,19 @@ for _d in DOCTORS:
 # Used in the agent prompts, and as a keyword fallback if the AI model returns nothing useful.
 SPEC_KEYWORDS = {
     "General Physician": ["fever", "cold", "cough", "flu", "headache", "stomach", "vomit", "nausea",
-                          "tired", "fatigue", "weakness", "body ache", "infection", "diarrhea", "checkup"],
-    "Cardiologist": ["heart", "chest", "palpitation", "blood pressure", "bp", "cholesterol", "cardio"],
-    "Dermatologist": ["skin", "rash", "acne", "pimple", "itch", "hair", "eczema", "allergy", "dandruff"],
-    "Pediatrician": ["child", "kid", "baby", "infant", "toddler", "son", "daughter", "newborn"],
-    "Orthopedist": ["bone", "knee", "back pain", "joint", "fracture", "shoulder", "sprain", "spine", "neck pain"],
-    "ENT Specialist": ["ear", "nose", "throat", "sinus", "tonsil", "hearing", "sore throat", "snoring"],
+                          "tired", "fatigue", "weakness", "body ache", "infection", "diarrhea", "checkup",
+                          "bukhar", "khansi", "zukam", "sardard", "sar dard", "pet dard", "ulti", "kamzori", "thakan",
+                          "बुखार", "खांसी", "खाँसी", "जुकाम", "सिरदर्द", "सर दर्द", "पेट दर्द", "उल्टी", "कमज़ोरी", "कमजोरी", "थकान"],
+    "Cardiologist": ["heart", "chest", "palpitation", "blood pressure", "bp", "cholesterol", "cardio",
+                     "dil", "seene", "dhadkan", "दिल", "सीने", "धड़कन", "छाती"],
+    "Dermatologist": ["skin", "rash", "acne", "pimple", "itch", "hair", "eczema", "allergy", "dandruff",
+                      "tvacha", "khujli", "daane", "chehre", "त्वचा", "खुजली", "दाने", "चेहरे", "एलर्जी", "बाल झड़"],
+    "Pediatrician": ["child", "kid", "baby", "infant", "toddler", "son", "daughter", "newborn",
+                     "bachcha", "bachche", "bacha", "bacche", "beta", "beti", "बच्चा", "बच्चे", "बेटा", "बेटी", "शिशु"],
+    "Orthopedist": ["bone", "knee", "back pain", "joint", "fracture", "shoulder", "sprain", "spine", "neck pain",
+                    "ghutna", "ghutne", "kamar", "haddi", "jodon", "कमर", "हड्डी", "घुटने", "घुटना", "जोड़", "कंधे", "गर्दन"],
+    "ENT Specialist": ["ear", "nose", "throat", "sinus", "tonsil", "hearing", "sore throat", "snoring",
+                       "kaan", "naak", "gala", "कान", "नाक", "गला", "गले"],
 }
 
 

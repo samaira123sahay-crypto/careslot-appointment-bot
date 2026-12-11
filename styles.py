@@ -5,6 +5,7 @@ from html import escape
 import streamlit as st
 
 import data
+import i18n
 import scheduling as sch
 
 # specialisation -> (background, text) for the tag and the avatar
@@ -19,11 +20,11 @@ SPEC_COLORS = {
 
 CSS = """
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=PT+Sans:ital,wght@0,400;0,700;1,400&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
   /* PT Sans for everything, Oswald for headings. Icons and code keep their own fonts. */
-  html, body, .stApp, .stApp * {font-family: 'PT Sans', sans-serif;}
+  html, body, .stApp, .stApp * {font-family: 'PT Sans', 'Noto Sans Devanagari', sans-serif;}
   .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h1 *, .stApp h2 *, .stApp h3 *, .stApp h4 *,
-  .doc-name, .when, .fee, .pill, .panel-title {font-family: 'Oswald', sans-serif !important; letter-spacing: 0.3px;}
+  .doc-name, .when, .fee, .pill, .panel-title {font-family: 'Oswald', 'Noto Sans Devanagari', sans-serif !important; letter-spacing: 0.3px;}
   .stApp code, .stApp pre, .stApp code * {font-family: 'Source Code Pro', monospace !important;}
   .stApp [data-testid="stIconMaterial"], .stApp [class*="material-symbols"] {font-family: 'Material Symbols Rounded' !important;}
 
@@ -72,9 +73,9 @@ def initials(name):
     return (parts[0][0] + (parts[-1][0] if len(parts) > 1 else "")).upper()
 
 
-def tag(spec):
+def tag(spec, lang="en"):
     bg, fg = SPEC_COLORS.get(spec, ("#1f2937", "#d1d5db"))
-    return f"<span class='tag' style='background:{bg};color:{fg}'>{escape(spec)}</span>"
+    return f"<span class='tag' style='background:{bg};color:{fg}'>{escape(i18n.spec_label(lang, spec))}</span>"
 
 
 def avatar(doc):
@@ -82,57 +83,60 @@ def avatar(doc):
     return f"<div class='avatar' style='background:{bg};color:{fg}'>{initials(doc['name'])}</div>"
 
 
-def doctor_card(doc):
+def doctor_card(doc, lang="en"):
     st.markdown(
         f"<div class='doc-card'>{avatar(doc)}"
-        f"<div class='doc-main'><p class='doc-name'>{doc['name']}</p>{tag(doc['specialisation'])}"
-        f"<div class='doc-meta'>{doc['experience']} years of experience</div></div>"
-        f"<div class='doc-fee'><div class='fee'>₹{doc['fee']}</div><div class='doc-meta'>per visit</div></div></div>",
+        f"<div class='doc-main'><p class='doc-name'>{doc['name']}</p>{tag(doc['specialisation'], lang)}"
+        f"<div class='doc-meta'>{i18n.tr(lang, 'exp_line', n=doc['experience'])}</div></div>"
+        f"<div class='doc-fee'><div class='fee'>₹{doc['fee']}</div><div class='doc-meta'>{i18n.tr(lang, 'per_visit')}</div></div></div>",
         unsafe_allow_html=True,
     )
 
 
-def _row(label, value):
+def _row(label, value, empty_text):
     cls = "" if value else "empty"
-    return f"<span class='k'>{label}</span><span class='{cls}'>{escape(str(value)) if value else 'Not given yet'}</span>"
+    return f"<span class='k'>{escape(label)}</span><span class='{cls}'>{escape(str(value)) if value else escape(empty_text)}</span>"
 
 
 def booking_panel(state):
     """Right-hand panel: fills in as the chat goes. Returns the confirmed booking (or None)."""
+    lang = state.get("lang") or "en"
+    tt = lambda key, **kw: i18n.tr(lang, key, **kw)
     ctx = state["ctx"]
     booking = next((m["booking"] for m in reversed(state["messages"]) if m.get("booking")), None)
     doc = data.doctor_by_id(ctx["doctor"]) if ctx.get("doctor") else None
 
     if booking:
-        pill = f"<span class='pill done'>✓ Confirmed · #{booking['id']}</span>"
+        pill = f"<span class='pill done'>{tt('st_confirmed', id=booking['id'])}</span>"
     elif doc:
-        pill = "<span class='pill live'>In progress</span>"
+        pill = f"<span class='pill live'>{tt('st_progress')}</span>"
     else:
-        pill = "<span class='pill idle'>Waiting</span>"
+        pill = f"<span class='pill idle'>{tt('st_waiting')}</span>"
 
-    when_html = "<div class='when empty'>Date and time not chosen</div>"
+    when_html = f"<div class='when empty'>{tt('no_when')}</div>"
     if ctx.get("date"):
-        day = sch.fmt_date(date.fromisoformat(ctx["date"]))
-        t = sch.fmt_time(ctx["time"]) if ctx.get("time") else "time not chosen"
+        day = i18n.date_label(date.fromisoformat(ctx["date"]), lang)
+        t = sch.fmt_time(ctx["time"]) if ctx.get("time") else tt("time_not_chosen")
         when_html = f"<div class='when'>{escape(day)} · {escape(t)}</div>"
 
-    doc_html = "<div class='doc-meta'>No doctor selected yet</div>"
+    doc_html = f"<div class='doc-meta'>{tt('no_doctor')}</div>"
     if doc:
         doc_html = (f"<div class='doc-card' style='margin:4px 0'>{avatar(doc)}<div class='doc-main'>"
-                    f"<p class='doc-name'>{doc['name']}</p>{tag(doc['specialisation'])}"
-                    f"<div class='doc-meta'>{doc['experience']} yrs experience</div></div>"
+                    f"<p class='doc-name'>{doc['name']}</p>{tag(doc['specialisation'], lang)}"
+                    f"<div class='doc-meta'>{tt('exp_short', n=doc['experience'])}</div></div>"
                     f"<div class='doc-fee'><div class='fee'>₹{doc['fee']}</div></div></div>")
 
     patient = None
     if ctx.get("name"):
         patient = ctx["name"] + (f", {ctx['age']}" if ctx.get("age") else "")
+    fee_text = tt("pay_clinic", fee=doc["fee"]) if doc else None
+    nothing = tt("not_given")
 
-    fee_text = f"Rs {doc['fee']}, pay at the clinic" if doc else None
     st.markdown(
-        f"<div class='panel'><div class='panel-head'><span class='panel-title'>Your booking</span>{pill}</div>"
+        f"<div class='panel'><div class='panel-head'><span class='panel-title'>{tt('panel_title')}</span>{pill}</div>"
         f"{doc_html}{when_html}"
-        f"<div class='rows'>{_row('Patient', patient)}{_row('Symptoms', ctx.get('symptoms'))}"
-        f"{_row('Fee', fee_text)}</div></div>",
+        f"<div class='rows'>{_row(tt('row_patient'), patient, nothing)}{_row(tt('row_symptoms'), ctx.get('symptoms'), nothing)}"
+        f"{_row(tt('row_fee'), fee_text, nothing)}</div></div>",
         unsafe_allow_html=True,
     )
     return booking
