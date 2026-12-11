@@ -237,6 +237,10 @@ def intake(text, asking):
                       r"(?:\s+hai\b|\s+है|[,.।]|\s+and\b|\s+aur\b|\s+और|\s+\d|$)", text, re.I)
         if m:
             res["name"] = valid_name(m.group(1).strip().title())
+    if not res["symptoms"] and "symptoms" in asking:
+        m = re.search(r"(?:लक्षण|symptoms?|lakshan)\s*:\s*(.+)$", text, re.I | re.S)
+        if m:
+            res["symptoms"] = m.group(1).strip()[:200]
     if res["age"] is None and "age" in asking:
         m = re.search(r"\b(\d{1,3})\s*(?:years?|yrs?|yo|y/o|saal|sal)\b|(\d{1,3})\s*(?:साल|वर्ष)|"
                       r"(?:\bage\s*(?:is|:)?|\bumar|\bumr|उम्र|उमर)\s*(?:hai\s*|है\s*)?(\d{1,3})", text, re.I)

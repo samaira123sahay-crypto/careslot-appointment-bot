@@ -2,6 +2,7 @@
 import streamlit as st
 
 import bot
+import guided
 import data
 import db
 import i18n
@@ -58,6 +59,7 @@ with right:
                            mime="text/calendar", width="stretch")
 
 prompt = None
+hindi_guided = lang == "hi" and state["stage"] not in ("language", "ended")
 if state["stage"] == "ended":
     st.info(T("ended_info"))
     st.button(T("start_new"), type="primary", on_click=reset_chat, key="new_chat_main")
@@ -69,8 +71,13 @@ else:
         for col, label in zip(st.columns(len(i18n.LANG_BUTTONS)), i18n.LANG_BUTTONS):
             if col.button(label, width="stretch"):
                 prompt = label
-    placeholder = i18n.tr(None, "placeholder_lang") if state["stage"] == "language" else T("placeholder")
-    prompt = prompt or st.chat_input(placeholder, max_chars=300)
+    if hindi_guided:   # Hindi: nothing to type, only buttons and dropdowns
+        with left:
+            with st.container(border=True):
+                prompt = guided.hindi_input(state)
+    else:
+        placeholder = i18n.tr(None, "placeholder_lang") if state["stage"] == "language" else T("placeholder")
+        prompt = prompt or st.chat_input(placeholder, max_chars=300)
 
 if prompt:
     try:
