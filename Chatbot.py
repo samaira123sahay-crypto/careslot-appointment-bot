@@ -8,7 +8,8 @@ import llm
 import styles
 
 st.set_page_config(page_title=f"{data.CLINIC} · Book a doctor", page_icon="🩺", layout="wide")
-DEV = st.query_params.get("dev") == "1"
+DEV = st.query_params.get("dev") == "1" and not llm.USING_GROQ  # developer view only on your own laptop
+MAX_USER_MESSAGES = 40  # hosted demo only: protects the free API quota
 styles.inject()
 # keep the booking panel in view while the chat scrolls (sticky right-hand column)
 st.markdown(
@@ -56,15 +57,20 @@ if state["stage"] == "ended":
     if st.button("Start a new chat", type="primary"):
         st.session_state.bot = bot.new_state()
         st.rerun()
+elif llm.USING_GROQ and sum(m["role"] == "user" for m in state["messages"]) >= MAX_USER_MESSAGES:
+    st.info("This demo chat has reached its message limit. Start a new chat to continue.")
+    if st.button("Start a new chat", type="primary"):
+        st.session_state.bot = bot.new_state()
+        st.rerun()
 else:
-    prompt = st.chat_input("Type your message...")
+    prompt = st.chat_input("Type your message...", max_chars=300)
 
 if prompt:
     try:
         with st.spinner("Thinking..."):
             bot.handle(state, prompt)
     except llm.LLMUnavailable:
-        st.error("The AI model isn't running. Open the Ollama app (or run `ollama serve`) and try again.")
+        st.error("The AI model isn't reachable right now. " + ("Please try again in a moment." if llm.USING_GROQ else "Open the Ollama app (or run `ollama serve`) and try again.") + "")
     else:
         st.rerun()
 

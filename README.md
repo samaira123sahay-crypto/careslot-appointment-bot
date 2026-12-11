@@ -33,6 +33,13 @@ streamlit run Chatbot.py
 ```
 Add `?dev=1` to the URL to see each agent's output in the sidebar.
 
+## Hosted demo (no Ollama needed)
+The app switches to Groq's free API (Llama 3.1 8B) when a `GROQ_API_KEY` secret is set, for example on Streamlit Community Cloud:
+- Main file path: `Chatbot.py`, Python 3.12
+- Secret: `GROQ_API_KEY = "your-key"` (never commit it)
+- Hosted bookings live in a temporary SQLite file, so they reset when the app restarts.
+- Hosted mode limits each chat to 40 messages and hides the developer view.
+
 ## Files
 `data.py` mock doctors and slots · `db.py` bookings (SQLite) · `scheduling.py` dates, free slots, calendar links · `llm.py` talks to the model · `agents.py` the agents · `bot.py` conversation flow · `Chatbot.py` chat page · `pages/` doctor dashboard · `tests/` offline tests
 
