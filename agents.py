@@ -72,6 +72,27 @@ def _clean_str(value):
     return value.strip() if isinstance(value, str) and value.strip().lower() not in ("", "null", "none", "n/a") else None
 
 
+_NOT_NAME_WORDS = {"i", "im", "i'm", "am", "have", "has", "had", "feel", "feeling", "since", "and", "the", "my", "with",
+                   "for", "is", "are", "was", "very", "so", "all", "time", "from", "sick", "pain", "ache", "tired",
+                   "dizzy", "cough", "coughing", "fever", "cold", "itching", "itchy", "rash", "headache", "vomiting",
+                   "problem", "symptoms", "days", "day", "week", "weeks"}
+for _words in data.SPEC_KEYWORDS.values():
+    for _w in _words:
+        _NOT_NAME_WORDS.update(_w.split())
+
+
+def valid_name(value):
+    """A name is 1-4 plain words and nothing that sounds like a symptom or a sentence."""
+    if not value:
+        return None
+    value = value.strip()
+    words = value.split()
+    if not (1 <= len(words) <= 4) or not re.fullmatch(r"[A-Za-z][A-Za-z .'-]*", value):
+        return None
+    if any(w.lower().strip(".,'") in _NOT_NAME_WORDS for w in words):
+        return None
+    return value
+
 # ---------------------------------------------------------------- agents
 
 def doctor_finder(text):
@@ -180,13 +201,13 @@ def intake(text, asking):
         age = int(age) if age is not None else None
     except (TypeError, ValueError):
         age = None
-    res = {"name": _clean_str(out.get("name")), "age": age, "symptoms": _clean_str(out.get("symptoms"))}
+    res = {"name": valid_name(_clean_str(out.get("name"))), "age": age, "symptoms": _clean_str(out.get("symptoms"))}
 
     # Plain-code safety net for common phrasings, in case the model missed them.
     if not res["name"] and "name" in asking:
         m = re.search(r"(?:my name is|i am|i'm|this is|name:?)\s+([A-Za-z][A-Za-z .'-]{1,40}?)(?:[,.]|\s+and\b|\s+\d|$)", text, re.I)
         if m:
-            res["name"] = m.group(1).strip().title()
+            res["name"] = valid_name(m.group(1).strip().title())
     if res["age"] is None and "age" in asking:
         m = re.search(r"\b(\d{1,3})\s*(?:years?|yrs?|yo|y/o)\b|\bage\s*(?:is|:)?\s*(\d{1,3})", text, re.I)
         if m:
@@ -204,11 +225,15 @@ def intake(text, asking):
             res["age"] = int(m.group(1)) if m else None
         elif field == "name" and not res["name"]:
             n = re.sub(r"^(my name is|i am|i'm|this is|it's|its|name is)\s+", "", text.strip(), flags=re.I)
-            res["name"] = n.title() if 1 <= len(n.split()) <= 4 and re.fullmatch(r"[A-Za-z .'-]+", n) else None
+            res["name"] = valid_name(n.title())
         elif field == "symptoms" and not res["symptoms"]:
             res["symptoms"] = text.strip()[:200] or None
     if res["age"] is not None and not (0 < res["age"] < 120):
         res["age"] = None
+    if not res["name"] and "name" in asking and not res["symptoms"] and res["age"] is None:
+        res["name"] = valid_name(text.strip().title())  # a short bare reply like "Asha Rao"
+    if not res["symptoms"] and "symptoms" in asking and not res["name"] and len(text.split()) >= 3:
+        res["symptoms"] = text.strip()[:200]
     _log("Intake", text, res)
     return res
 

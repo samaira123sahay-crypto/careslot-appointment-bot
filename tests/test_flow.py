@@ -96,6 +96,19 @@ def test_name_and_age_in_one_message():
     assert r["name"] == "Asha Rao" and r["age"] == 22
 
 
+def test_symptoms_are_not_taken_as_a_name():
+    import agents
+    text = "im tired and dizzy and coughing all the time and i have a fever"
+    real = llm.chat_json
+    llm.chat_json = lambda system, user: {"name": text, "age": None, "symptoms": None}  # a confused model
+    try:
+        r = agents.intake(text, ["name", "age", "symptoms"])
+    finally:
+        llm.chat_json = real
+    assert r["name"] is None and r["symptoms"] == text
+    assert agents.valid_name("Asha Rao") and not agents.valid_name("fever and cough")
+
+
 def test_emergency_note():
     s = bot.new_state()
     bot.handle(s, "I have severe chest pain")
