@@ -194,7 +194,7 @@ def _choose(s, doc):
     ctx.pop("time", None)
     ctx.pop("pending_cands", None)
     lines, any_free = _availability_lines(doc)
-    head = f"**{doc['name']}**, {doc['specialisation']}, {doc['experience']} years of experience, fee ₹{doc['fee']}."
+    head = f"**{doc['name']}**, {doc['specialisation']}, {doc['experience']} years of experience, fee Rs {doc['fee']}."
     if not any_free:
         s["stage"] = "start"
         return [_say(head + f" Unfortunately there are no free slots in the next {sch.BOOKING_DAYS} days. "

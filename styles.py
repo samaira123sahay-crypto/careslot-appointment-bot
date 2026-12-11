@@ -127,7 +127,7 @@ def booking_panel(state):
     if ctx.get("name"):
         patient = ctx["name"] + (f", {ctx['age']}" if ctx.get("age") else "")
 
-    fee_text = f"₹{doc['fee']}, pay at the clinic" if doc else None
+    fee_text = f"Rs {doc['fee']}, pay at the clinic" if doc else None
     st.markdown(
         f"<div class='panel'><div class='panel-head'><span class='panel-title'>Your booking</span>{pill}</div>"
         f"{doc_html}{when_html}"

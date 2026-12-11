@@ -2,6 +2,8 @@
 
 A chatbot that books doctor appointments, built as a personal learning project. All doctors and data are fictional.
 
+![CareSlot: chat on the left, live booking summary on the right](docs/booking-demo.png)
+
 ## What it does
 - Patient chats in plain English: names a doctor or describes a problem.
 - If we don't have that doctor, the bot asks about the concern and suggests our doctors for it.
