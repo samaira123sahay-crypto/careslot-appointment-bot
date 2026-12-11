@@ -1,0 +1,40 @@
+# CareSlot: doctor appointment chatbot
+
+A chatbot that books doctor appointments, built as a personal learning project. All doctors and data are fictional.
+
+## What it does
+- Patient chats in plain English: names a doctor or describes a problem.
+- If we don't have that doctor, the bot asks about the concern and suggests our doctors for it.
+- If the patient agrees, it asks for a date and time, checks the doctor's free slots, collects name, age and symptoms, books it, and sends a confirmation with an "Add to Google Calendar" button and a downloadable `.ics` file.
+- If the patient says no, it says thank you.
+- A separate **Doctor dashboard** page shows each doctor's upcoming and past bookings with patient details and symptoms.
+
+## How it works (multi-agent)
+Each agent has one job and its own instructions. The AI reads messy language; plain Python does the exact parts (slots, double-booking, dates).
+
+| Agent | Job |
+|---|---|
+| Doctor Finder | Which doctor or kind of doctor does the patient want? |
+| Triage | Which specialisation fits the concern? |
+| Consent | Did the patient say yes or no? |
+| Scheduler | Reads the date and time (plain parser first, AI as backup) |
+| Intake | Name, age and symptoms |
+| Confirmation | Writes the confirmation message |
+
+`bot.py` is the conversation flow that decides which agent runs next.
+
+## Run it
+```
+pip install -r requirements.txt
+ollama pull llama3.2
+streamlit run Chatbot.py
+```
+Add `?dev=1` to the URL to see each agent's output in the sidebar.
+
+## Files
+`data.py` mock doctors and slots · `db.py` bookings (SQLite) · `scheduling.py` dates, free slots, calendar links · `llm.py` talks to the model · `agents.py` the agents · `bot.py` conversation flow · `Chatbot.py` chat page · `pages/` doctor dashboard · `tests/` offline tests
+
+## Limits
+- Demo only: no real clinic, no real SMS or email, no medical advice. For emergencies the bot tells the user to call 112.
+- Calendar: the patient adds the event with one click. Automatic sync would need Google sign-in (OAuth), which is not set up here.
+- The doctor page has no login.
