@@ -9,7 +9,22 @@ import os
 import re
 
 MODEL = os.environ.get("CHAT_MODEL", "llama3.2")
-GROQ_KEY = os.environ.get("GROQ_API_KEY")
+
+
+def _find_groq_key():
+    """Environment variable first, then Streamlit's secrets (Streamlit Cloud: App settings > Secrets)."""
+    key = os.environ.get("GROQ_API_KEY")
+    if key:
+        return key.strip()
+    try:
+        import streamlit as st
+        key = st.secrets.get("GROQ_API_KEY")
+        return str(key).strip() if key else None
+    except Exception:  # no secrets file, e.g. running on a laptop
+        return None
+
+
+GROQ_KEY = _find_groq_key()
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.1-8b-instant")
 USING_GROQ = bool(GROQ_KEY)
 
