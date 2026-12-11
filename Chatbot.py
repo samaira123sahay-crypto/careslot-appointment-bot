@@ -69,10 +69,15 @@ if prompt:
     try:
         with st.spinner("Thinking..."):
             bot.handle(state, prompt)
-    except llm.LLMUnavailable:
+    except llm.LLMUnavailable as e:
+        print("LLM error:", e, flush=True)  # shows up in Streamlit Cloud's app logs
+        st.session_state["last_llm_error"] = str(e)[:300]
         st.error("The AI model isn't reachable right now. " + ("Please try again in a moment." if llm.USING_GROQ else "Open the Ollama app (or run `ollama serve`) and try again.") + "")
     else:
         st.rerun()
+
+if st.session_state.get("last_llm_error"):
+    st.caption(f"Technical detail: {st.session_state['last_llm_error']}")
 
 if DEV:
     with st.sidebar:
